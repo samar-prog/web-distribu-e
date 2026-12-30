@@ -1,5 +1,7 @@
-# Optional: RabbitMQ without installing Erlang/RabbitMQ on Windows
-#   docker compose up -d rabbitmq      -> AMQP 5672, UI http://localhost:15672 (guest / guest)
+# Optional infrastructure with Docker (no Erlang / RabbitMQ / Keycloak install needed)
+#   docker compose up -d
+#   RabbitMQ : AMQP 5672, UI http://localhost:15672 (guest / guest)
+#   Keycloak : http://localhost:8180 (admin / admin), realm "UniRide" imported automatically
 services:
   rabbitmq:
     image: rabbitmq:3-management
@@ -7,3 +9,15 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: uniride-keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro

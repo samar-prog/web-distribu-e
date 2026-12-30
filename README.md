@@ -166,5 +166,30 @@ UI: http://localhost:15672 (guest / guest).
 **Async test:** stop `notification-service`, create a ride, see 1 message *Ready* in `rideQueue`
 (Queues and Streams), restart `notification-service` and watch it consume the message.
 
+## Security with Keycloak (workshops: secure a MS + secure the Gateway)
+
+Realm **UniRide** is imported automatically from `keycloak/realm-export.json`:
+`docker compose up -d keycloak` -> http://localhost:8180 (admin / admin).
+
+| Item | Value |
+|------|-------|
+| Client `gateway` | confidential, secret `gateway-secret`, Service Accounts (Client Credentials) enabled |
+| Client `uniride-service` | confidential, secret `uniride-secret`, Direct Access Grants enabled, client roles `user` and `admin` |
+| User `ahmed` / `ahmed123` | role `admin` |
+| User `amine` / `amine123` | role `user` |
+
+Two layers:
+1. **Gateway** (`api-gateway`, reactive `SecurityConfig`): validates the JWT (signature, issuer, expiration); no token = **401**.
+2. **Each microservice** (`config/SecurityConfig`): same JWT validation + roles read from `resource_access.uniride-service.roles`:
+   `GET /api/**` -> `user` or `admin`; `POST/PUT/DELETE` -> `admin` only (**403** otherwise). `/actuator/**` and Swagger stay public.
+
+Token endpoint: `http://localhost:8180/realms/UniRide/protocol/openid-connect/token`.
+Postman: import `UniRide-Gateway.postman_collection.json`, run one request of folder *0 - Keycloak tokens*
+(the token is stored in `{{token}}` and used as Bearer by every other request).
+Expected: no token = 401; `amine` GET = 200 but POST = 403; `ahmed` POST = 201; `gateway` client-credentials token = read-only (role `user` on its service account).
+
+**Start order:** Keycloak + RabbitMQ -> Eureka -> `notification-service` -> other services -> Gateway.
+Dev-only credentials (do not reuse in production).
+
 ## Not included yet (next steps)
-Config Server, Keycloak/JWT, OpenFeign calls between services, DTOs.
+Config Server, OpenFeign calls between services, DTOs.
