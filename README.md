@@ -1,20 +1,54 @@
-# UniRide - Chapitre 2 : API REST et documentation OpenAPI/Swagger
+# UniRide - Microservices (first validation: CRUD only)
 
-Première API REST de UniRide : la ressource **Ride** (trajet), exposée par une application
-Spring Boot 3.3 / Java 17 / MySQL et documentée avec OpenAPI (springdoc).
+Spring Boot 3.3 / Java 17 / Maven / MySQL (local). One independent project per microservice,
+one MySQL database per service (created automatically on first start).
 
-## Ressource et méthodes HTTP
+| MS | Project | Port | Database | Base path |
+|----|---------|------|----------|-----------|
+| MS1 | `user-service` | 8081 | `uniride_user` | `/api/users` |
+| MS2 | `ride-service` | 8082 | `uniride_ride` | `/api/rides` |
+| MS3 | `booking-service` | 8083 | `uniride_booking` | `/api/bookings` |
+| MS4 | `payment-service` | 8084 | `uniride_payment` | `/api/payments` |
+| MS5 | `notification-service` | 8085 | `uniride_notification` | `/api/notifications` |
+| MS6 | `review-service` | 8086 | `uniride_review` | `/api/reviews` |
+| MS7 | `complaint-service` | 8087 | `uniride_complaint` | `/api/complaints` |
 
-| Méthode | Chemin | Rôle | Code de réponse |
-|---------|--------|------|-----------------|
-| GET | `/api/rides` | Lister les trajets | 200 |
-| GET | `/api/rides/{id}` | Lire un trajet | 200, 404 si absent |
-| POST | `/api/rides` | Créer un trajet (validé) | 201, 400 si invalide |
-| PUT | `/api/rides/{id}` | Modifier un trajet | 200, 404 |
-| DELETE | `/api/rides/{id}` | Supprimer un trajet | 204, 404 |
+## Prerequisites
+- JDK 17+, Maven 3.9+
+- MySQL running on `localhost:3306` (XAMPP/WAMP). Default credentials in each
+  `application.properties`: user `root`, empty password. Change them if yours differ.
 
-Les échanges se font en **JSON** :
+## Run a service
+```bash
+cd user-service
+mvn spring-boot:run
+```
+Or open the folder in IntelliJ / VS Code and run `*ServiceApplication`.
 
+Each service exposes the same CRUD endpoints:
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `<base>` | List all |
+| GET | `<base>/{id}` | Get one (404 if missing) |
+| POST | `<base>` | Create (201, validated) |
+| PUT | `<base>/{id}` | Update |
+| DELETE | `<base>/{id}` | Delete (204) |
+
+## Sample payloads
+
+**MS1 - User** (`POST /api/users`)
+```json
+{
+  "firstName": "Chahine",
+  "lastName": "Student",
+  "email": "student@esprit.tn",
+  "phone": "string",
+  "university": "string"
+}
+```
+
+**MS2 - Ride** (`POST /api/rides`)
 ```json
 {
   "driverId": 1,
@@ -23,26 +57,62 @@ Les échanges se font en **JSON** :
   "departureTime": "2026-12-01T08:30:00",
   "availableSeats": 3,
   "pricePerSeat": 5.0,
-  "vehicleModel": "Clio 4"
+  "vehicleModel": "string",
+  "vehiclePlate": "string"
 }
 ```
 
-## Lancer
-
-Prérequis : JDK 17, Maven, MySQL sur `localhost:3306` (`root`, mot de passe vide ; la base
-`uniride_ride` est créée automatiquement).
-
-```bash
-cd ride-service
-mvn spring-boot:run
+**MS3 - Booking** (`POST /api/bookings`)
+```json
+{
+  "rideId": 1,
+  "passengerId": 1,
+  "seats": 2
+}
 ```
 
-## Documentation et tests
-
-- Swagger UI : http://localhost:8082/swagger-ui.html
-- Contrat OpenAPI (JSON) : http://localhost:8082/v3/api-docs
-- Tester avec un client HTTP (Postman, curl, ou directement depuis Swagger UI) :
-
-```bash
-curl http://localhost:8082/api/rides
+**MS4 - Payment** (`POST /api/payments`)
+```json
+{
+  "bookingId": 1,
+  "userId": 1,
+  "amount": 10.0,
+  "method": "CARD",
+  "transactionRef": "string"
+}
 ```
+
+**MS5 - Notification** (`POST /api/notifications`)
+```json
+{
+  "userId": 1,
+  "title": "string",
+  "message": "string",
+  "seen": false
+}
+```
+
+**MS6 - Review** (`POST /api/reviews`)
+```json
+{
+  "rideId": 1,
+  "reviewerId": 1,
+  "driverId": 1,
+  "rating": 5,
+  "comment": "string"
+}
+```
+
+**MS7 - Complaint** (`POST /api/complaints`)
+```json
+{
+  "userId": 1,
+  "rideId": 1,
+  "subject": "string",
+  "description": "string",
+  "response": "string"
+}
+```
+
+## Not included yet (next steps)
+Eureka, Config Server, API Gateway, Keycloak/JWT, OpenFeign calls between services, Kafka events, DTOs.
