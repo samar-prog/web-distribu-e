@@ -1,6 +1,7 @@
 package tn.esprit.uniride.booking.service;
 
 import tn.esprit.uniride.booking.entity.Booking;
+import tn.esprit.uniride.booking.producer.BookingProducer;
 import tn.esprit.uniride.booking.repository.BookingRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,9 +13,11 @@ import java.util.List;
 public class BookingService {
 
     private final BookingRepository repository;
+    private final BookingProducer bookingProducer;
 
-    public BookingService(BookingRepository repository) {
+    public BookingService(BookingRepository repository, BookingProducer bookingProducer) {
         this.repository = repository;
+        this.bookingProducer = bookingProducer;
     }
 
     public List<Booking> findAll() {
@@ -28,7 +31,11 @@ public class BookingService {
 
     public Booking create(Booking booking) {
         booking.setId(null);
-        return repository.save(booking);
+        Booking saved = repository.save(booking);
+        bookingProducer.envoyerNotification("Nouvelle réservation : " + saved.getSeats()
+                + " place(s) sur le trajet " + saved.getRideId()
+                + " par le passager " + saved.getPassengerId());
+        return saved;
     }
 
     public Booking update(Long id, Booking booking) {

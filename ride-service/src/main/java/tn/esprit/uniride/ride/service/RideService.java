@@ -1,6 +1,7 @@
 package tn.esprit.uniride.ride.service;
 
 import tn.esprit.uniride.ride.entity.Ride;
+import tn.esprit.uniride.ride.producer.RideProducer;
 import tn.esprit.uniride.ride.repository.RideRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,9 +13,11 @@ import java.util.List;
 public class RideService {
 
     private final RideRepository repository;
+    private final RideProducer rideProducer;
 
-    public RideService(RideRepository repository) {
+    public RideService(RideRepository repository, RideProducer rideProducer) {
         this.repository = repository;
+        this.rideProducer = rideProducer;
     }
 
     public List<Ride> findAll() {
@@ -28,7 +31,10 @@ public class RideService {
 
     public Ride create(Ride ride) {
         ride.setId(null);
-        return repository.save(ride);
+        Ride saved = repository.save(ride);
+        rideProducer.envoyerNotification("Nouveau trajet disponible : "
+                + saved.getDeparture() + " -> " + saved.getDestination());
+        return saved;
     }
 
     public Ride update(Long id, Ride ride) {

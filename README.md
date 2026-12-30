@@ -146,27 +146,25 @@ mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=9081
 then call `http://localhost:8080/api/users` several times and read the Gateway logs
 (use `ride-service` instead to observe the default Round Robin).
 
-## Chapitre 5 : API Gateway
+## RabbitMQ (workshop: asynchronous communication)
 
-`api-gateway` (Spring Cloud Gateway, port **8080**) est le point d'entrée unique de UniRide :
-le client n'appelle plus chaque microservice sur son port, il appelle la passerelle qui route
-la requête vers le bon service.
+Mapping of the workshop (Job -> Candidat) to UniRide:
 
-| Route (prédicat `Path`) | Destination |
-|---------------------------|-------------|
-| `/api/users/**` | `lb://user-service` |
-| `/api/rides/**` | `lb://ride-service` |
-| `/api/bookings/**` | `lb://booking-service` |
-| `/api/payments/**` | `lb://payment-service` |
-| `/api/notifications/**` | `lb://notification-service` |
-| `/api/reviews/**` | `lb://review-service` |
-| `/api/complaints/**` | `lb://complaint-service` |
+| Workshop | UniRide | Queue |
+|----------|---------|-------|
+| `JobProducer` (Job MS) | `RideProducer` in `ride-service` (on `POST /api/rides`) | `rideQueue` |
+| `JobProducer` (Job MS) | `BookingProducer` in `booking-service` (on `POST /api/bookings`) | `bookingQueue` |
+| `RabbitMQConfig` + `JobConsumer` (Candidat MS) | `RabbitMQConfig` + `RideConsumer` / `BookingConsumer` in `notification-service` | declares both queues |
 
-- `lb://` : l'adresse du service est résolue dans **Eureka**, puis la charge est répartie entre
-  ses instances (Round Robin par défaut, **Random** pour `user-service`, voir `UserLoadBalancerConfig`).
-- Les routes sont déclarées dans `api-gateway/src/main/resources/application.properties`.
-- Routes actives : http://localhost:8080/actuator/gateway/routes
-- Portail Swagger unifié : http://localhost:8080/swagger-ui.html
+**Start order:** RabbitMQ -> Eureka -> `notification-service` (declares the queues) -> `ride-service` / `booking-service` -> Gateway.
+
+RabbitMQ: install Erlang + RabbitMQ (see the workshop) or `docker compose up -d rabbitmq`.
+UI: http://localhost:15672 (guest / guest).
+
+**Test:** `POST http://localhost:8080/api/rides` then check the console of `ride-service`
+(`Notification envoyée à RabbitMQ : ...`) and of `notification-service` (`NOUVELLE NOTIFICATION`).
+**Async test:** stop `notification-service`, create a ride, see 1 message *Ready* in `rideQueue`
+(Queues and Streams), restart `notification-service` and watch it consume the message.
 
 ## Not included yet (next steps)
-Config Server, Keycloak/JWT, OpenFeign calls between services, Kafka events, DTOs.
+Config Server, Keycloak/JWT, OpenFeign calls between services, DTOs.
